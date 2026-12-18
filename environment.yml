@@ -2,4 +2,5 @@ name: dvmdostem-test-data
 channels:
   - conda-forge
 dependencies:
+  - pytest
   - python=3.12
