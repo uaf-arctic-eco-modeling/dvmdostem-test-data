@@ -227,17 +227,31 @@ def member_digest(
     return digest.hexdigest(), size
 
 
-def validate_bundle(directory: Path, require_public: bool = False) -> dict[str, Any]:
+def validate_bundle(
+    directory: Path, require_public: bool = False, verbose: bool = False
+) -> dict[str, Any]:
+    def report(message: str) -> None:
+        if verbose:
+            print(message)
+
+    report(f"Validating bundle directory: {directory}")
     metadata_paths = sorted(directory.glob("*.metadata.json"))
     if len(metadata_paths) != 1:
         raise ValidationError(
             "Bundle directory must contain exactly one *.metadata.json file."
         )
+    report(f"Reading metadata: {metadata_paths[0].name}")
     try:
         metadata = json.loads(metadata_paths[0].read_text(encoding="utf-8"))
     except json.JSONDecodeError as error:
         raise ValidationError(f"Metadata is not valid JSON: {error.msg}.") from error
     metadata = validate_metadata(metadata)
+    report(
+        "Metadata checks passed: "
+        f"release {metadata['bundle']['release_version']}, "
+        f"{len(metadata['file_inventory'])} inventory entries, "
+        f"redistribution status {metadata['redistribution']['status']}"
+    )
     if require_public and metadata["redistribution"]["status"] != "permitted":
         raise ValidationError(
             "Public release requires redistribution.status to be permitted."
@@ -245,12 +259,17 @@ def validate_bundle(directory: Path, require_public: bool = False) -> dict[str, 
 
     bundle = metadata["bundle"]
     archive = directory / bundle["asset_name"]
+    report(
+        f"Checking archive: {bundle['asset_name']} "
+        f"({bundle['format']}, {bundle['size_bytes']} bytes)"
+    )
     if not archive.is_file():
         raise ValidationError(f"Bundle archive is missing: {bundle['asset_name']}.")
     if archive.stat().st_size != bundle["size_bytes"]:
         raise ValidationError("Bundle archive size does not match bundle.size_bytes.")
     if sha256_file(archive) != bundle["sha256"]:
         raise ValidationError("Bundle archive SHA-256 does not match bundle.sha256.")
+    report(f"Archive SHA-256 verified: {bundle['sha256']}")
 
     members = archive_members(archive, bundle["format"])
     inventory = {
@@ -259,24 +278,46 @@ def validate_bundle(directory: Path, require_public: bool = False) -> dict[str, 
     }
     if members != inventory:
         raise ValidationError("Archive files do not match file_inventory.")
+    report(f"Archive inventory verified: {len(members)} files")
     return metadata
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Validate a staged dvm-dos-tem test-data bundle directory."
+        description="Validate a staged dvm-dos-tem test-data bundle directory.",
+        epilog="""\
+Validation steps:
+  1. Confirm the directory contains exactly one metadata sidecar.
+  2. Validate the metadata structure, required fields, paths, digests, sizes,
+     release version, provenance, redistribution status, and scenarios.
+  3. Check that the declared archive exists and matches its recorded size and
+     SHA-256 digest.
+  4. Inspect the tar.gz or zip archive without extracting it.
+  5. Verify every archive file matches the metadata file inventory, including
+     each file's path, size, and SHA-256 digest.
+
+Use --require-public to also require redistribution status "permitted".
+Use --verbose to print progress and the checks performed.
+""",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("bundle_directory", type=Path)
     parser.add_argument(
         "--require-public",
         action="store_true",
-        help="Reject provisional or internal-only bundles.",
+        help='Require redistribution status "permitted".',
+    )
+    parser.add_argument(
+        "--verbose",
+        action="store_true",
+        help="Print validation progress and bundle details.",
     )
     arguments = parser.parse_args()
     try:
         metadata = validate_bundle(
             arguments.bundle_directory,
             require_public=arguments.require_public,
+            verbose=arguments.verbose,
         )
     except (OSError, tarfile.TarError, zipfile.BadZipFile, ValidationError) as error:
         print(f"Bundle validation failed: {error}", file=sys.stderr)

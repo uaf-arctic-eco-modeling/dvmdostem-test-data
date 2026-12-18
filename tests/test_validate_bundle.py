@@ -73,6 +73,39 @@ def validate(directory: Path) -> subprocess.CompletedProcess[str]:
 
 
 class ValidateBundleTests(unittest.TestCase):
+    def test_help_describes_validation_checks(self) -> None:
+        result = subprocess.run(
+            [sys.executable, str(VALIDATOR), "--help"],
+            check=False,
+            text=True,
+            capture_output=True,
+        )
+
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("Validation steps:", result.stdout)
+        self.assertIn("metadata sidecar", result.stdout)
+        self.assertIn("SHA-256 digest", result.stdout)
+        self.assertIn("without extracting it", result.stdout)
+        self.assertIn('Require redistribution status "permitted".', result.stdout)
+
+    def test_verbose_reports_validation_progress(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            directory = Path(temporary_directory)
+            create_bundle(directory)
+
+            result = subprocess.run(
+                [sys.executable, str(VALIDATOR), "--verbose", str(directory)],
+                check=False,
+                text=True,
+                capture_output=True,
+            )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Validating bundle directory:", result.stdout)
+        self.assertIn("Metadata checks passed:", result.stdout)
+        self.assertIn("Archive SHA-256 verified:", result.stdout)
+        self.assertIn("Archive inventory verified: 1 files", result.stdout)
+
     def test_accepts_a_complete_bundle_directory(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             directory = Path(temporary_directory)
