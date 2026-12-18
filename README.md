@@ -126,6 +126,22 @@ conda run --no-capture-output -n dvmdostem-test-data \
 `--allow-non-public` is intentionally explicit and always adds
 `--prerelease`; it must not be used for a public release candidate.
 
+### Listing published bundle information
+
+Print stable release information as JSON suitable for copying into a bundle
+lock file:
+
+```shell
+conda run --no-capture-output -n dvmdostem-test-data \
+  python scripts/list_bundles.py \
+  --repo uaf-arctic-eco-modeling/dvmdostem-test-data
+```
+
+Each bundle includes its release URL, archive and metadata download URLs,
+SHA-256 digests, sizes, release version, and publication status. Use
+`--tag v0.1.1` for one release, `--include-prereleases` for development
+releases, or `--pretty` for a human-readable summary.
+
 Run the validator's test suite with:
 
 ```shell
