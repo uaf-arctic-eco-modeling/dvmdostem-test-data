@@ -10,6 +10,7 @@ from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).parents[1]
 VALIDATOR = REPOSITORY_ROOT / "scripts" / "validate_bundle.py"
+PUBLISHER = REPOSITORY_ROOT / "scripts" / "publish_bundle.py"
 
 
 def create_bundle(directory: Path) -> Path:
@@ -105,6 +106,58 @@ class ValidateBundleTests(unittest.TestCase):
         self.assertIn("Metadata checks passed:", result.stdout)
         self.assertIn("Archive SHA-256 verified:", result.stdout)
         self.assertIn("Archive inventory verified: 1 files", result.stdout)
+
+    def test_publisher_dry_run_validates_and_prints_release_command(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            directory = Path(temporary_directory)
+            metadata_path = create_bundle(directory)
+            metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+            metadata["redistribution"]["status"] = "permitted"
+            metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
+
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(PUBLISHER),
+                    "--dry-run",
+                    str(directory),
+                ],
+                check=False,
+                text=True,
+                capture_output=True,
+            )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Would run:", result.stdout)
+        self.assertIn("gh release create v1.0.0", result.stdout)
+        self.assertIn("restart-scenario.tar.gz", result.stdout)
+        self.assertIn("restart-scenario.metadata.json", result.stdout)
+        self.assertIn("<generated release notes>", result.stdout)
+
+    def test_publisher_allows_non_public_development_prerelease(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            directory = Path(temporary_directory)
+            metadata_path = create_bundle(directory)
+            metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+            metadata["redistribution"]["status"] = "provisional"
+            metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
+
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(PUBLISHER),
+                    "--allow-non-public",
+                    "--dry-run",
+                    str(directory),
+                ],
+                check=False,
+                text=True,
+                capture_output=True,
+            )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--prerelease", result.stdout)
+        self.assertIn("non-public redistribution status allowed", result.stdout)
 
     def test_accepts_a_complete_bundle_directory(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:

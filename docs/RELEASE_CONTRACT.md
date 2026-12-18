@@ -44,7 +44,10 @@ Before publishing, the release pull request must provide:
    identifiers, and the intended dvm-dos-tem scenarios.
 5. An explicit `permitted` redistribution status and license identifier.
    `provisional` and `internal-only` bundles may be validated for process
-   development but must not be published as public release assets.
+   development but must not be published as stable public release assets.
+   Development testing may use the publishing helper's explicit
+   `--allow-non-public` override, which creates a GitHub prerelease and is not
+   a public release candidate.
 6. Evidence that the archive extracts successfully and that its listed files
    match the metadata.
 7. A maintainer approval documenting the data/provenance review.

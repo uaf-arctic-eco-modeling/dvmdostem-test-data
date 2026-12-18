@@ -95,6 +95,37 @@ Finally, rename the metadata template from
 and run the validator. The template is intentionally not release-valid until
 the operator supplies provenance, scenario, and redistribution details.
 
+### Publishing a validated bundle
+
+After review and approval, publish a `permitted` bundle as a GitHub release
+asset. Create and push the matching `vMAJOR.MINOR.PATCH` tag first, then run:
+
+```shell
+conda run --no-capture-output -n dvmdostem-test-data \
+  python scripts/publish_bundle.py /path/to/staged-bundle \
+  --repo uaf-arctic-eco-modeling/dvmdostem-test-data \
+  --notes-file /path/to/release-notes.md \
+  --verbose
+```
+
+The script validates the bundle with `--require-public` and publishes the
+archive and metadata sidecar together. It uses `gh release create --verify-tag`
+and will not replace an existing release. Use `--dry-run` to validate and
+inspect the command without publishing.
+
+During development, a bundle whose redistribution status is `provisional` or
+`internal-only` can be published explicitly as a GitHub prerelease:
+
+```shell
+conda run --no-capture-output -n dvmdostem-test-data \
+  python scripts/publish_bundle.py /path/to/staged-bundle \
+  --allow-non-public \
+  --repo uaf-arctic-eco-modeling/dvmdostem-test-data
+```
+
+`--allow-non-public` is intentionally explicit and always adds
+`--prerelease`; it must not be used for a public release candidate.
+
 Run the validator's test suite with:
 
 ```shell
