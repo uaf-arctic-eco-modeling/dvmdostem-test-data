@@ -18,7 +18,7 @@ def create_bundle(directory: Path) -> Path:
     source.parent.mkdir()
     source.write_text("test inputs\n", encoding="utf-8")
 
-    archive = directory / "restart-scenario.tar.gz"
+    archive = directory / "restart-scenario-v1.0.0.tar.gz"
     with tarfile.open(archive, "w:gz") as tar:
         tar.add(source, arcname="scenario/inputs.txt")
 
@@ -130,7 +130,7 @@ class ValidateBundleTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Would run:", result.stdout)
         self.assertIn("gh release create v1.0.0", result.stdout)
-        self.assertIn("restart-scenario.tar.gz", result.stdout)
+        self.assertIn("restart-scenario-v1.0.0.tar.gz", result.stdout)
         self.assertIn("restart-scenario.metadata.json", result.stdout)
         self.assertIn("<generated release notes>", result.stdout)
 
@@ -183,6 +183,19 @@ class ValidateBundleTests(unittest.TestCase):
 
         self.assertEqual(result.returncode, 1)
         self.assertIn("SHA-256", result.stderr)
+
+    def test_rejects_archive_name_without_declared_release_version(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            directory = Path(temporary_directory)
+            metadata_path = create_bundle(directory)
+            metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+            metadata["bundle"]["release_version"] = "v1.0.1"
+            metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
+
+            result = validate(directory)
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("must end with -v1.0.1.tar.gz", result.stderr)
 
     def test_rejects_metadata_without_a_data_maintainer(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:

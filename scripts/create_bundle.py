@@ -5,10 +5,14 @@ import argparse
 import gzip
 import hashlib
 import json
+import re
 import shutil
 import tarfile
 import tempfile
 from pathlib import Path, PurePosixPath
+
+
+RELEASE_VERSION_PATTERN = re.compile(r"^v[0-9]+\.[0-9]+\.[0-9]+$")
 
 
 PROVENANCE_FILES = {
@@ -170,6 +174,10 @@ def create_bundle(
     scenario_id: str,
     refresh: bool,
 ) -> tuple[Path, Path]:
+    if not isinstance(release_version, str) or not RELEASE_VERSION_PATTERN.fullmatch(
+        release_version
+    ):
+        raise ValueError("release_version must use vMAJOR.MINOR.PATCH form.")
     if not source.is_dir():
         raise ValueError(f"Source directory does not exist: {source}")
     if output.exists() and any(output.iterdir()) and not refresh:

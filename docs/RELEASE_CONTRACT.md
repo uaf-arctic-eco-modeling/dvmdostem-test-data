@@ -40,6 +40,8 @@ Before publishing, the release pull request must provide:
 2. A named data maintainer responsible for the bundle.
 3. The release version, SHA-256 digest, byte size, archive format, and schema
    version for every bundle.
+   Archive filenames must include the exact release version, ending in
+   `-vMAJOR.MINOR.PATCH.tar.gz` or `-vMAJOR.MINOR.PATCH.zip`.
 4. Data provenance, generation procedure, source revision or source-data
    identifiers, and the intended dvm-dos-tem scenarios.
 5. An explicit `permitted` redistribution status and license identifier.

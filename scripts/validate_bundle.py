@@ -104,6 +104,12 @@ def validate_metadata(metadata: Any) -> dict[str, Any]:
     archive_format = require_nonempty_string(bundle["format"], "bundle.format")
     if archive_format not in {"tar.gz", "zip"}:
         raise ValidationError("bundle.format must be tar.gz or zip.")
+    archive_suffix = ".tar.gz" if archive_format == "tar.gz" else ".zip"
+    expected_suffix = "-{}{}".format(release_version, archive_suffix)
+    if not asset_name.endswith(expected_suffix):
+        raise ValidationError(
+            "bundle.asset_name must end with {}.".format(expected_suffix)
+        )
     require_sha256(bundle["sha256"], "bundle.sha256")
     require_size(bundle["size_bytes"], "bundle.size_bytes")
 

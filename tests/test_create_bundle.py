@@ -14,7 +14,7 @@ CREATOR = REPOSITORY_ROOT / "scripts" / "create_bundle.py"
 
 class CreateBundleTests(unittest.TestCase):
     def run_creator(
-        self, source: Path, output: Path
+        self, source: Path, output: Path, release_version: str = "v0.1.0"
     ) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             [
@@ -23,7 +23,7 @@ class CreateBundleTests(unittest.TestCase):
                 str(source),
                 str(output),
                 "--release-version",
-                "v0.1.0",
+                release_version,
                 "--data-maintainer",
                 "Test Maintainer",
                 "--scenario-id",
@@ -126,3 +126,17 @@ class CreateBundleTests(unittest.TestCase):
 
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("not empty", result.stderr)
+
+    def test_rejects_release_version_without_leading_v(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            source = root / "data"
+            source.mkdir()
+            (source / "input.txt").write_text("input\n", encoding="utf-8")
+
+            result = self.run_creator(
+                source, root / "bundle", release_version="0.1.0"
+            )
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("vMAJOR.MINOR.PATCH", result.stderr)
